@@ -1,0 +1,109 @@
+/* interfata/ — aspect de registru vechi, care se „modernizează” odată cu epoca */
+:root {
+  --hartie: #f4ead3; --hartie2: #ebdcbc; --cerneala: #2d2418; --estompat: #7a6a52;
+  --accent: #8a3b12; --accent2: #b5782c; --margine: #c9b48a; --bine: #3d6b2a; --rau: #a3271b; --mare: #6b3b8a;
+  --fundal: #d9c7a1; --umbra: 0 2px 0 rgba(60, 40, 10, .18);
+  --serif: Georgia, 'Times New Roman', serif; --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+body.era-razboi1, body.era-razboi2 { --accent: #5b5a2c; --accent2: #8a7a3a; --fundal: #cfc6a8; }
+body.era-interbelic { --accent: #1f4f6b; --accent2: #b5782c; }
+body.era-comunism { --accent: #9b1c1c; --accent2: #c99a2e; --hartie: #efe9dc; --hartie2: #e1d8c4; --fundal: #c9c0ae; }
+body.era-tranzitie { --accent: #24518f; --accent2: #d0a020; --hartie: #f3f1ec; --hartie2: #e4e1d8; --fundal: #cfd3d8; }
+body.era-ue, body.era-viitor { --accent: #1d4ed8; --accent2: #eab308; --hartie: #f8fafc; --hartie2: #e8edf3; --fundal: #d6dde6; --margine: #c3ccd8; --cerneala: #18212f; --estompat: #5b6778; --serif: var(--sans); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--fundal); color: var(--cerneala); font: 14px/1.45 var(--sans); }
+h1, h2, h3, h4 { font-family: var(--serif); margin: 0 0 .5em; font-weight: 700; }
+h2 { font-size: 22px; color: var(--accent); }
+h3 { font-size: 16px; }
+button, select, input { font: inherit; color: inherit; }
+button {
+  background: var(--hartie); border: 1px solid var(--margine); border-radius: 6px; padding: 5px 10px; cursor: pointer;
+  box-shadow: var(--umbra); transition: transform .05s;
+}
+button:hover:not(:disabled) { border-color: var(--accent2); }
+button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.principal { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+button.mic { padding: 2px 7px; font-size: 12px; }
+input, select { background: #fffdf7; border: 1px solid var(--margine); border-radius: 5px; padding: 4px 6px; }
+input[type=number] { width: 80px; }
+
+#bara {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 8px 16px; background: var(--hartie); border-bottom: 3px double var(--margine);
+}
+.titlu { font: 700 22px var(--serif); color: var(--accent); white-space: nowrap; }
+.sigla { color: var(--accent2); }
+.data { font: 600 17px var(--serif); min-width: 230px; }
+.data small { display: block; font: 12px var(--sans); color: var(--estompat); }
+.indicatori { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+.ind { background: var(--hartie2); border-radius: 6px; padding: 3px 10px; line-height: 1.2; }
+.ind b { display: block; font-size: 15px; }
+.ind span { font-size: 11px; color: var(--estompat); text-transform: uppercase; letter-spacing: .04em; }
+.comenzi { display: flex; gap: 6px; align-items: center; }
+#btnAuto.activ { background: var(--accent2); color: #fff; }
+
+#corp { display: grid; grid-template-columns: 190px 1fr 300px; gap: 12px; padding: 12px; min-height: calc(100vh - 70px); }
+#taburi { display: flex; flex-direction: column; gap: 4px; }
+#taburi button { text-align: left; padding: 8px 12px; box-shadow: none; background: transparent; border-color: transparent; font-weight: 500; }
+#taburi button.activ { background: var(--hartie); border-color: var(--margine); color: var(--accent); font-weight: 700; box-shadow: var(--umbra); }
+#taburi button .nr { float: right; font-size: 11px; background: var(--accent2); color: #fff; border-radius: 9px; padding: 0 6px; }
+main#continut { background: var(--hartie); border: 1px solid var(--margine); border-radius: 8px; padding: 16px 20px; box-shadow: var(--umbra); min-width: 0; }
+#jurnal { background: var(--hartie); border: 1px solid var(--margine); border-radius: 8px; padding: 12px; max-height: calc(100vh - 95px); overflow: auto; position: sticky; top: 80px; }
+#listaJurnal { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+#listaJurnal li { padding: 5px 0; border-bottom: 1px dotted var(--margine); }
+#listaJurnal li .cand { color: var(--estompat); font-size: 11px; display: block; }
+.t-bine { color: var(--bine); } .t-rau { color: var(--rau); } .t-mare { color: var(--mare); font-weight: 600; } .t-istorie { color: var(--accent); font-weight: 600; }
+
+.grila { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.card { background: #fffdf6; border: 1px solid var(--margine); border-radius: 8px; padding: 12px 14px; }
+body.era-ue .card, body.era-viitor .card, body.era-tranzitie .card { background: #fff; }
+.card h3 { color: var(--accent); }
+.mare-nr { font: 700 24px var(--serif); }
+.estompat { color: var(--estompat); }
+.mic-text { font-size: 12px; }
+.rand { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.spatiu { flex: 1; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--estompat); border-bottom: 2px solid var(--margine); padding: 5px 6px; font-size: 12px; }
+td { border-bottom: 1px solid var(--hartie2); padding: 5px 6px; vertical-align: middle; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+tr.inactiv td { opacity: .55; }
+.bara-p { height: 8px; background: var(--hartie2); border-radius: 4px; overflow: hidden; min-width: 60px; }
+.bara-p > i { display: block; height: 100%; background: var(--accent2); }
+.scor { display: inline-block; min-width: 34px; text-align: center; border-radius: 4px; padding: 0 4px; font-weight: 600; color: #fff; }
+.eticheta { display: inline-block; font-size: 11px; background: var(--hartie2); border-radius: 4px; padding: 0 6px; margin-left: 4px; }
+.eticheta.fictiv { background: #6b3b8a; color: #fff; }
+.sub-taburi { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
+.sub-taburi button.activ { background: var(--accent); color: #fff; }
+.sfat { background: #fff8e1; border-left: 4px solid var(--accent2); padding: 8px 12px; margin: 6px 0; border-radius: 0 6px 6px 0; }
+body.era-ue .sfat, body.era-viitor .sfat { background: #eff6ff; }
+.treapta { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--margine); border-radius: 8px; margin-bottom: 8px; background: #fffdf6; }
+.treapta .nrt { font: 700 26px var(--serif); width: 36px; text-align: center; color: var(--estompat); }
+.treapta.atinsa .nrt { color: var(--bine); }
+.treapta.curenta { border: 2px solid var(--accent); }
+canvas#grafic { width: 100%; height: 260px; background: #fffdf6; border: 1px solid var(--margine); border-radius: 8px; }
+iframe.harta { width: 100%; height: calc(100vh - 160px); border: 1px solid var(--margine); border-radius: 8px; background: #4f9fc4; }
+
+#fereastra { position: fixed; inset: 0; background: rgba(30, 20, 5, .55); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+#fereastra.ascuns { display: none; }
+.cutie { background: var(--hartie); border: 3px double var(--margine); border-radius: 10px; max-width: 620px; width: 100%; padding: 22px 26px; max-height: 90vh; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.cutie h2 { font-size: 24px; }
+.cutie .text { white-space: pre-line; font-size: 15px; margin: 10px 0 18px; }
+.cutie .optiuni { display: flex; flex-direction: column; gap: 8px; }
+.cutie .optiuni button { text-align: left; padding: 10px 14px; }
+.cutie .optiuni button small { display: block; color: var(--estompat); font-size: 12px; }
+.cutie label { display: block; margin: 10px 0 4px; font-weight: 600; }
+.cutie input[type=text], .cutie select { width: 100%; }
+
+#notificari { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 30; }
+.notif { background: var(--cerneala); color: #fff; padding: 8px 16px; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.3); animation: apare .2s; }
+@keyframes apare { from { opacity: 0; transform: translateY(8px); } }
+
+@media (max-width: 1100px) {
+  #corp { grid-template-columns: 1fr; }
+  #taburi { flex-direction: row; flex-wrap: wrap; }
+  #jurnal { position: static; max-height: 300px; }
+}

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Din 1900 – o familie, 130 de ani</title>
+<link rel="stylesheet" href="src/interfata/stil.css">
+</head>
+<body class="era-belle">
+<header id="bara">
+  <div class="titlu"><span class="sigla">❦</span> Din 1900</div>
+  <div id="data" class="data"></div>
+  <div id="indicatori" class="indicatori"></div>
+  <div class="comenzi">
+    <button id="btnLuna" class="principal" title="Tasta Spațiu">Luna următoare ▸</button>
+    <button id="btnAuto" title="Derulează singur">⏵ Auto</button>
+    <select id="viteza" title="Viteza">
+      <option value="1500">încet</option>
+      <option value="700" selected>normal</option>
+      <option value="250">repede</option>
+      <option value="60">foarte repede</option>
+    </select>
+    <button id="btnSalveaza" title="Se salvează și singur în fiecare ianuarie">Salvează</button>
+    <button id="btnMeniu">Meniu</button>
+  </div>
+</header>
+<div id="corp">
+  <nav id="taburi"></nav>
+  <main id="continut"></main>
+  <aside id="jurnal"><h3>Jurnal</h3><ol id="listaJurnal"></ol></aside>
+</div>
+<div id="fereastra" class="ascuns"><div class="cutie" id="cutie"></div></div>
+<div id="notificari"></div>
+
+<script src="src/nucleu/nucleu.js"></script>
+<script src="src/timp/timp.js"></script>
+<script src="src/bani/bani.js"></script>
+<script src="src/familie/familie.js"></script>
+<script src="src/teren/teren.js"></script>
+<script src="src/culturi/date.js"></script>
+<script src="src/culturi/culturi.js"></script>
+<script src="src/animale/animale.js"></script>
+<script src="src/comert/bunuri.js"></script>
+<script src="src/comert/comert.js"></script>
+<script src="src/ateliere/date.js"></script>
+<script src="src/ateliere/ateliere.js"></script>
+<script src="src/istorie/istorie.js"></script>
+<script src="src/istorie/date.js"></script>
+<script src="src/progres/progres.js"></script>
+<script src="src/interfata/ui.js"></script>
+</body>
+</html>
