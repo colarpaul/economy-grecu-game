@@ -107,3 +107,87 @@ iframe.harta { width: 100%; height: calc(100vh - 160px); border: 1px solid var(-
   #taburi { flex-direction: row; flex-wrap: wrap; }
   #jurnal { position: static; max-height: 300px; }
 }
+
+/* steaua pentru culturi favorite */
+button.stea { font-size: 14px; line-height: 1.2; }
+button.stea.aleasa { color: var(--accent2); border-color: var(--accent2); }
+
+/* ===== extinderea: dinastie, reputație, rivali, utilaje, contracte, harta vie ===== */
+.nr.rosu { background: var(--rau); }
+.trasatura { display: inline-block; background: var(--hartie2); border: 1px solid var(--margine); border-radius: 10px; padding: 0 6px; margin: 1px 2px 1px 0; white-space: nowrap; cursor: help; font-size: 12px; }
+.eticheta.bine { background: var(--bine); color: #fff; }
+.eticheta.rau { background: var(--rau); color: #fff; }
+.card.alerta, tr.alerta td { border-color: var(--rau); box-shadow: 0 0 0 2px rgba(163, 39, 27, .25); }
+tr.alerta td { background: #fbe9e4; }
+.sfat.rosu { background: #fbe4df; border-left: 4px solid var(--rau); padding: 8px 10px; border-radius: 4px; margin: 6px 0; }
+.mare-nume { font: 700 17px var(--serif); margin: 4px 0; }
+
+/* plafonul regiunii */
+.bara-plafon { display: flex; height: 10px; background: #e5dcc5; border-radius: 5px; overflow: hidden; margin: 4px 0; border: 1px solid var(--margine); }
+.bara-plafon i { display: block; height: 100%; }
+.bara-plafon .eu, .lg-eu::before { background: var(--bine); }
+.bara-plafon .riv, .lg-riv::before { background: var(--accent2); }
+.lg-eu::before, .lg-riv::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+
+/* înainte → după */
+.previz { margin: 8px 0 12px; }
+.previz-cost { font-size: 15px; margin-bottom: 8px; }
+table.inainte-dupa td.sageata { color: var(--estompat); text-align: center; width: 20px; }
+table.inainte-dupa td { padding: 3px 8px; }
+ul.deblocari { margin: 4px 0; padding-left: 4px; list-style: none; }
+.previz-amortizare { margin-top: 10px; padding: 8px 10px; background: var(--hartie2); border-radius: 6px; }
+
+/* arbore genealogic */
+.arbore-cutie { overflow: auto; max-height: 70vh; background: #fffdf6; border: 1px solid var(--margine); border-radius: 8px; padding: 8px; }
+svg.arbore .l-cuplu { stroke: var(--accent); stroke-width: 2.5; }
+svg.arbore .l-copil { stroke: #8f7a55; stroke-width: 1.4; fill: none; }
+svg.arbore .nod rect { fill: #f3f8ec; stroke: #6d8f4a; stroke-width: 1.4; }
+svg.arbore .nod.fem rect { fill: #fbf0f2; stroke: #b07484; }
+svg.arbore .nod.st-copil rect { fill: #eef5fb; stroke: #6f93b5; }
+svg.arbore .nod.st-varstnic rect { fill: #f6efdf; stroke: #a8895a; }
+svg.arbore .nod.st-decedat rect { fill: #e7e4df; stroke: #9a948a; stroke-dasharray: 4 3; }
+svg.arbore .nod.st-plecat rect { fill: #f1eefa; stroke: #8a7ab0; stroke-dasharray: 2 2; }
+svg.arbore .nod.cap rect { stroke: #c79a1a; stroke-width: 3; }
+svg.arbore text { font: 12px var(--sans); fill: var(--cerneala); }
+svg.arbore .n1 { font-weight: 700; font-size: 13px; }
+svg.arbore .n2, svg.arbore .n3 { fill: var(--estompat); font-size: 11px; }
+svg.arbore .nod.st-decedat text { fill: #807a70; }
+.legenda-arbore { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.legenda-arbore .lg { font-size: 12px; padding: 1px 8px; border-radius: 8px; border: 1px solid; }
+.lg.st-activ { background: #f3f8ec; border-color: #6d8f4a; } .lg.st-copil { background: #eef5fb; border-color: #6f93b5; }
+.lg.st-varstnic { background: #f6efdf; border-color: #a8895a; } .lg.st-decedat { background: #e7e4df; border-color: #9a948a; border-style: dashed; }
+.lg.st-plecat { background: #f1eefa; border-color: #8a7ab0; border-style: dashed; }
+
+/* reputație */
+.gauge { position: relative; height: 14px; margin: 8px 0 6px; }
+.gauge-bar { position: absolute; inset: 3px 0; border-radius: 4px; }
+.gauge-bar.ones { background: linear-gradient(90deg, #a3271b 0%, #d98b3a 30%, #e9dfb0 50%, #9cc06d 80%, #3d6b2a 100%); }
+.gauge i { position: absolute; top: -2px; width: 4px; height: 18px; margin-left: -2px; background: var(--cerneala); border-radius: 2px; }
+.gauge .g-60, .gauge .g-m40 { position: absolute; top: 0; height: 14px; border-left: 1px dashed rgba(0,0,0,.5); }
+.gauge .g-60 { left: 80%; } .gauge .g-m40 { left: 30%; }
+.scara-inf { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.treapta-inf { border: 1px solid var(--margine); border-radius: 8px; padding: 10px; background: #fffdf6; opacity: .75; }
+.treapta-inf.atins { opacity: 1; }
+.treapta-inf.acum { opacity: 1; border: 2px solid var(--accent); box-shadow: var(--umbra); }
+.treapta-inf .inf-cap { margin-bottom: 4px; }
+ul.cerinte, ul.efecte { margin: 4px 0; padding-left: 16px; font-size: 12.5px; }
+ul.cerinte { list-style: none; padding-left: 0; }
+
+/* rivali */
+svg.spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+tr.tu td { background: #f3f8ec; font-weight: 600; }
+
+/* utilaje */
+.sloturi .slot { display: flex; flex-direction: column; gap: 4px; }
+.eticheta-ep { align-self: flex-start; font-size: 11px; padding: 1px 8px; border-radius: 8px; color: #fff; }
+.eticheta-ep.ep1 { background: #8a6a3b; } .eticheta-ep.ep2 { background: #b5782c; } .eticheta-ep.ep3 { background: #3c6e8f; } .eticheta-ep.ep4 { background: #2f8a55; }
+.uzura { display: flex; align-items: center; gap: 6px; } .uzura .bara-p { flex: 1; }
+.urmatoare { border-top: 1px dashed var(--margine); margin-top: 6px; padding-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.rand-urm { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+table.epoci tr.atins td { background: #f1f6ea; }
+
+/* harta vie */
+.legenda { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.lg-parcela { font-size: 12px; padding: 1px 8px; border-radius: 4px; border: 1px solid #5a4022; }
+.p-parloaga { background: #cfae7c; } .p-semanat { background: #6e4c2c; color: #fff; } .p-crestere { background: #7fc653; }
+.p-gata { background: #e8bd3a; } .p-afectat { background: #c28a2f; } .p-livada { background: #4d8f3b; color: #fff; }

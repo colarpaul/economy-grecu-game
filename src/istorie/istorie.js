@@ -80,6 +80,10 @@
           if (S.animale[r] <= 0) delete S.animale[r];
         }
       }
+      for (const r of Object.keys(S.tineret || {})) {
+        S.tineret[r] = Math.min(S.tineret[r], J.animale.limitaComunism[J.date.rasa[r].specie]);
+        if (!S.tineret[r]) delete S.tineret[r];
+      }
       // atelierele care nu sunt casnice și mașinile mari
       let val = 0;
       S.cladiri = S.cladiri.filter(c => {
@@ -89,7 +93,7 @@
         return false;
       });
       S.nationalizat = (S.nationalizat || 0) + val;
-      for (const id of Object.keys(S.unelte)) if (J.date.unealta[id].mare) delete S.unelte[id];
+      J.echip.confisca();
       S.angajati = 0;
       S.adapost = Math.min(S.adapost, 6);
       for (const m of S.familie) {
@@ -112,10 +116,22 @@
     arata(ev) {
       J.S.inAsteptare.push({ id: ev.id, titlu: ev.titlu, text: typeof ev.text === 'function' ? ev.text(J.S) : ev.text, fictiv: !!ev.fictiv, optiuni: (ev.optiuni || [{ text: 'Mai departe' }]).map(o => ({ text: o.text, nota: o.nota })) });
     },
+    // ferestre cu opțiuni create din cod (moștenire, căsătorii, rivali, iarna). Rezolvarea e în H.dinamice[tip].
+    dinamice: {},
+    arataDinamic(tip, titlu, text, optiuni, date) {
+      J.S.inAsteptare.push({ id: 'dyn_' + tip, dinamic: tip, titlu, text, date: date || null, optiuni: optiuni.map(o => (typeof o === 'string' ? { text: o } : { text: o.text, nota: o.nota })) });
+    },
     alege(i) {
       const S = J.S;
       const p = S.inAsteptare.shift();
       if (!p) return;
+      if (p.dinamic) {
+        const fn = H.dinamice[p.dinamic];
+        const r = fn ? fn(S, i, p.date) : null;
+        if (typeof r === 'string' && r) J.log(r, 'mare');
+        J.emit('schimbare');
+        return;
+      }
       const ev = H.gaseste(p.id);
       const o = ev && ev.optiuni && ev.optiuni[i];
       if (o && o.efect) {
@@ -135,6 +151,7 @@
       for (const ev of J.date.evenimente) {
         if (S.evFacute[ev.id] || ev.an !== S.an || ev.luna !== S.luna) continue;
         S.evFacute[ev.id] = true;
+        J.emit('eveniment', ev.id);
         if (ev.cond && !ev.cond(S)) continue;
         let r = ev.efect ? ev.efect(S) : null;
         J.log(`${ev.fictiv ? '[Scenariu fictiv] ' : ''}${ev.titlu}${typeof r === 'string' ? ': ' + r : ''}`, 'istorie');

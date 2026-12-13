@@ -15,9 +15,9 @@
   });
 
   const TABURI = [
-    ['acasa', 'Gospodăria'], ['familie', 'Familia'], ['teren', 'Pământ și culturi'], ['animale', 'Animale'],
-    ['ateliere', 'Ateliere și fabrici'], ['piata', 'Piața'], ['tehnica', 'Unelte și tehnică'], ['bani', 'Bani și bancă'],
-    ['progres', 'Progres'], ['istorie', 'Cronica'], ['harta', 'Harta Europei'],
+    ['acasa', 'Gospodăria'], ['favorite', '★ Favorite'], ['familie', 'Familia'], ['arbore', 'Arbore genealogic'], ['teren', 'Pământ și culturi'], ['animale', 'Animale'],
+    ['ateliere', 'Ateliere și fabrici'], ['piata', 'Piața și contracte'], ['tehnica', 'Utilaje și tehnică'], ['bani', 'Bani și bancă'],
+    ['reputatie', 'Reputație și influență'], ['rivali', 'Familii rivale'], ['progres', 'Progres'], ['istorie', 'Cronica'], ['harta', 'Harta vie'],
   ];
 
   function notif(t) {
@@ -44,6 +44,8 @@
       ['Bani', lei(S.bani)],
       ['Avere (lei 1900)', f(J.progres.avereReala(), 0)],
       ['Treapta', `${S.rang}. ${T.nume}`],
+      ['Influență', J.reputatie.NIVELURI[S.influenta || 1].nume],
+      ['Reputație', `${f(J.reputatie.generala(), 0)} / 100`],
       ['Familie', `${S.familie.length} pers.`],
       ['Pământ', `${f(J.teren.haTotal())} ha`],
     ].map(([a, b]) => `<div class="ind"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
@@ -55,6 +57,9 @@
     $('taburi').innerHTML = TABURI.map(([id, n]) => {
       let nr = '';
       if (id === 'teren') { const g = J.S.parcele.filter(p => !p.cultura && !p.inghetat).length; if (g) nr = `<span class="nr" title="parcele necultivate">${g}</span>`; }
+      if (id === 'piata') { const g = J.contracte.oferte().length; if (g) nr = `<span class="nr" title="oferte de contract">${g}</span>`; }
+      if (id === 'animale' && J.S.alertaIarna && J.S.alertaIarna.an === J.S.an) nr = '<span class="nr rosu" title="hambarul nu ajunge la iarnă">!</span>';
+      if (id === 'tehnica' && Object.values(J.S.echip).some(e => e.defect || e.stare < 30)) nr = '<span class="nr rosu" title="utilaje uzate">!</span>';
       return `<button data-act="tab" data-t="${id}" class="${UI.tab === id ? 'activ' : ''}">${n}${nr}</button>`;
     }).join('');
   }
@@ -78,11 +83,18 @@
     if (fanAn > 0 && S.luna >= 5 && S.luna <= 10 && J.stoc('fan') < fanAn * 0.9)
       s.push(`Fânul nu ajunge la iarnă: ai ${f(J.stoc('fan'))} t, animalele mănâncă ${f(fanAn)} t pe iarnă. Pune lucernă sau fâneață, ori cumpără fân vara, când e ieftin.`);
     if ((S.munca || {}).lipsa > 1) s.push(`Luna trecută au lipsit ${f(S.munca.lipsa)} zile de muncă. Angajează oameni sau lasă zilierii să vină (Familia).`);
+    if (J.animale.nrPui() > 0) s.push(`Ai ${J.animale.nrPui()} pui și viței care nu au loc sau așteaptă să-i vinzi (fila Animale).`);
+    if (S.parcele.some(p => J.culturi.poateIngrasa(p) && p.fertilitate < 0.85) && J.stoc('gunoi') < 0.5) s.push('Ai pământ obosit. Poți cumpăra gunoi de grajd de la vecini (Pământ și culturi), ține mai multe animale sau pune fasole, mazăre ori lucernă.');
     if (S.rang === 1) s.push('Ca să urci la treapta Gospodari: 10 ha ale tale și un atelier în afară de războiul de țesut (de exemplu o lăptărie).');
     if (S.regim === 'comunist') s.push('În comunism contează salariile familiei, lotul de pe lângă casă, animalele mici și școala copiilor. Economiile la CEC trec mai ușor prin reforme decât banii din casă.');
     const deVandut = Object.keys(S.stoc).filter(b => !J.date.bun[b].intern && J.stoc(b) - J.comert.rezerva(b) > 0.01 && !J.date.bun[b].strica);
     if (deVandut.length) s.push(`Ai marfă peste rezerva casei: ${deVandut.slice(0, 5).map(nmBun).join(', ')}. O poți vinde la Piață sau o poți prelucra în ateliere.`);
     if (S.datorie > 0 && S.datorie > J.teren.valoarePamant() * 0.6) s.push('Datoriile sunt mari față de pământ. Dacă nu ai bani, banca îți poate vinde pământul.');
+    for (const [sl, st] of Object.entries(S.echip)) if (st.defect || st.stare < 30) s.push(`${J.echip.item(sl).nume} e ${st.defect ? 'stricat' : 'uzat (' + f(st.stare, 0) + '%)'}. Repară-l din fila Utilaje: ${lei(J.echip.costReparatie(sl))}.`);
+    for (const c of J.contracte.active()) if (c.termen <= 1) s.push(`Contractul cu ${c.client} expiră luna aceasta: livrează ${f(c.cant)} ${unit(c.bun)} ${nmBun(c.bun).toLowerCase()} (Piața și contracte).`);
+    if (J.teren.fondLiber(S.regiuneAcasa) < 5 && S.regim !== 'comunist') s.push(`În ${J.teren.reg(S.regiuneAcasa).nume} aproape nu mai e pământ liber (plafonul e ${f(J.teren.plafon(S.regiuneAcasa))} ha). Caută în alte regiuni.`);
+    if ((S.oboseala || 0) >= 60) s.push(`Familia e obosită (${f(S.oboseala, 0)}%): muncește mai puțin. Angajează oameni sau lasă zilierii să vină.`);
+    if (S.alertaIarna && S.alertaIarna.an === S.an && S.luna >= 10) s.push('Alertă de iarnă: hambarul nu ajunge până în martie. Vezi calculatorul de furaje (Animale).');
     return s;
   }
   function tabAcasa() {
@@ -121,6 +133,10 @@
         <tr><td>Zile muncite la alții</td><td class="n">${f(S.muncaLaAltii || 0)}</td></tr>
         <tr><td>Zile care au lipsit</td><td class="n ${M.lipsa > 0 ? 't-rau' : ''}">${f(M.lipsa || 0)}</td></tr></table>
         <div class="estompat mic-text">O zi de zilier costă acum ${lei(J.bani.zi())}.</div></div>
+      <div class="card"><h3>Reputație și utilaje</h3>
+        <div>Onestitate ${f(S.onestitate, 0)} · prestigiu ${f(S.prestigiu, 0)} · influență ${J.reputatie.NIVELURI[S.influenta].nume.toLowerCase()}</div>
+        ${Object.keys(J.echip.SLOTURI).map(sl => `<div class="mic-text">${esc(J.echip.item(sl).nume)} · ${bara(S.echip[sl].stare, 100)}</div>`).join('')}
+        ${J.transport.peDrum().length ? `<div class="mic-text">Pe drum: ${J.transport.peDrum().length} transporturi, de încasat ${lei(J.transport.deIncasat())}</div>` : ''}</div>
       <div class="card"><h3>Următoarea treaptă</h3>${urm ? `<b>${S.rang + 1}. ${esc(urm.nume)}</b><p>${esc(urm.prag)}</p><p class="estompat">Deschide: ${esc(urm.deschide)}</p>` : '<p>Ai atins cea mai înaltă treaptă.</p>'}</div>
     </div>
     <h3>Hambar și magazie</h3>${tabelStoc(false)}`;
@@ -133,37 +149,51 @@
   }
 
   // ================= FAMILIA =================
+  const badgeTr = id => { const t = J.trasaturi.get(id); return `<span class="trasatura" title="${esc(t.nume)} (${esc(t.cat)}) — ${esc(t.plus)} Compromis: ${esc(t.minus)} Contează ${esc(t.unde)}.">${t.icon} ${esc(t.nume)}</span>`; };
+  UI.badgeTr = badgeTr;
   function tabFamilie() {
     const S = J.S;
     const membri = S.familie.slice().sort((a, b) => a.nascut - b.nascut);
+    const cap = J.familie.cap();
     const rows = membri.map(m => {
       const v = J.familie.varsta(m);
       const absent = m.mobilizat ? 'pe front' : m.absentPanaLa > J.t() ? 'închis / plecat' : '';
       const roluri = J.familie.roluriPosibile(m);
       const venit = m.rol === 'salariat' ? lei(J.familie.salariu(m)) + '/lună' : m.rol === 'scoala' ? '−' + lei(J.familie.costScoala(m)) + '/lună' : '';
-      return `<tr><td>${m.id === S.capFamilie ? '👑 ' : ''}<b>${esc(m.nume)}</b> ${m.sex === 'M' ? '♂' : '♀'}</td><td class="n">${v}</td>
-        <td>${m.sot ? 'căsătorit' + (m.sex === 'F' ? 'ă' : '') + ' cu ' + esc((S.familie.find(x => x.id === m.sot) || {}).nume || '') : ''}</td>
+      const functii = v >= 16 ? `<select data-change="functie" data-id="${m.id}"><option value="">—</option>${Object.entries(J.trasaturi.FUNCTII).map(([k, n]) => `<option value="${k}" ${m.functie === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : '';
+      return `<tr><td>${m.id === S.capFamilie ? '👑 ' : ''}<b>${esc(m.nume)}</b> ${m.sex === 'M' ? '♂' : '♀'}${m.familieOrigine ? `<br><span class="estompat mic-text">din familia ${esc(m.familieOrigine)}</span>` : ''}</td><td class="n">${v}</td>
+        <td class="mic-text">${m.sot ? 'căsătorit' + (m.sex === 'F' ? 'ă' : '') + ' cu ' + esc((S.familie.find(x => x.id === m.sot) || {}).nume || '') : m.vaduv ? 'văduv' + (m.sex === 'F' ? 'ă' : '') : J.familie.poateCasatori(m) ? `<button class="mic" data-act="petitori" data-id="${m.id}">Caută partener</button>` : ''}</td>
+        <td class="mic-text">${(m.trasaturi || []).map(badgeTr).join(' ')}</td>
         <td>${esc(J.familie.nivelEducatie(m))} <span class="estompat mic-text">(${f(m.educatie, 1)} ani)</span></td>
         <td>${absent ? `<span class="t-rau">${absent}</span>` : `<select data-change="rol" data-id="${m.id}">${roluri.map(r => `<option value="${r}" ${m.rol === r ? 'selected' : ''}>${J.familie.ROLURI[r]}</option>`).join('')}</select>`}</td>
+        <td>${m.id === S.capFamilie ? '<span class="eticheta">Capul familiei</span> ' : ''}${functii}</td>
         <td class="n">${f(J.familie.factorMunca(m) * 22)}</td><td class="n mic-text">${venit}</td></tr>`;
     }).join('');
     const per = J.progres.permis('angajati');
     const setare = (k, t) => `<label class="rand"><input type="checkbox" data-change="setare" data-k="${k}" ${S.setari[k] ? 'checked' : ''}> ${t}</label>`;
+    const fn = k => { const m = J.trasaturi.persoana(k); return m ? `${esc(m.nume)} ${(m.trasaturi || []).map(id => J.trasaturi.get(id).icon).join('')}` : '<span class="estompat">nimeni</span>'; };
     return `<h2>Familia</h2>
-    <table><tr><th>Nume</th><th class="n">Vârstă</th><th>Stare civilă</th><th>Școală</th><th>Ce face</th><th class="n">Zile/lună</th><th class="n">Bani</th></tr>${rows}</table>
-    <p class="estompat mic-text">Copiii la școală costă acum, dar ca adulți câștigă salarii mai mari și negociază mai bine la piață. Băieții se însoară și aduc nora acasă, fetele se mărită și pleacă cu zestre.</p>
+    <table><tr><th>Nume</th><th class="n">Vârstă</th><th>Stare civilă</th><th>Trăsături</th><th>Școală</th><th>Ce face</th><th>Funcție</th><th class="n">Zile/lună</th><th class="n">Bani</th></tr>${rows}</table>
+    <p class="estompat mic-text">Trăsăturile contează doar dacă omul are funcția potrivită (treci cu mausul peste o trăsătură). Copiii primesc o trăsătură la naștere, de obicei de la părinți, și încă una la 16 ani, după școală și după ce face familia. „Caută partener” aduce trei propuneri de căsătorie, cu zestre.</p>
     <div class="grila">
+      <div class="card"><h3>Funcțiile din gospodărie</h3>
+        <table><tr><td>Capul familiei</td><td>${fn('cap')}</td></tr><tr><td>Administrator câmp</td><td>${fn('camp')}</td></tr><tr><td>Maestru atelier</td><td>${fn('atelier')}</td></tr><tr><td>Negustor</td><td>${fn('negustor')}</td></tr></table>
+        ${cap && J.familie.varsta(cap) >= 50 ? `<button data-act="retrageCap" data-confirm="1">${esc(cap.nume)} se retrage și alege moștenitorul</button>` : '<span class="estompat mic-text">Capul familiei se poate retrage de la 50 de ani.</span>'}</div>
+      <div class="card"><h3>Oboseala familiei</h3><div class="mare-nr">${f(S.oboseala || 0, 0)}%</div>${bara(S.oboseala || 0, 100)}
+        <div class="estompat mic-text">Crește în lunile cu muncă multă (mai repede cu un șef „Mână de fier”) și scade în lunile liniștite. Fiecare 4% oboseală înseamnă 1% muncă mai puțin; peste 70% oamenii se îmbolnăvesc mai ușor.</div></div>
       <div class="card"><h3>Angajați permanenți</h3>
         <div class="mare-nr">${S.angajati}</div><div>Salariu: ${lei(J.familie.salariuAngajat())} pe lună, 22 zile fiecare</div>
-        ${per ? `<div class="rand"><input type="number" id="angN" value="1" min="1"> <button data-act="angajeaza">Angajează</button> <button data-act="concediaza">Concediază</button></div>` : `<p class="estompat">Se deschid la treapta Gospodari${S.regim === 'comunist' ? ' (și nu în comunism)' : ''}.</p>`}
+        ${per ? `<div class="rand"><input type="number" id="angN" value="1" min="1"> <button data-act="angajeaza">Angajează</button> <button data-act="concediaza">Concediază</button></div>` : `<p class="estompat">Se deschid la treapta Gospodari sau la influență județeană${S.regim === 'comunist' ? ' (și nu în comunism)' : ''}.</p>`}
       </div>
       <div class="card"><h3>Cum lucrează familia</h3>
         ${setare('zilieri', 'Când lipsesc oameni, plătesc zilieri')}
         ${setare('muncaLaAltii', 'Zilele libere se muncesc cu ziua la alții')}
-        ${setare('hranaAuto', 'Când lipsesc furajele, le cumpăr de la târg')}
-        ${setare('cresteEfectiv', 'Păstrez jumătate din pui și viței (dacă e loc)')}
+        ${setare('hranaAuto', 'Când lipsesc furajele, le cumpăr de la târg (iarna, cu 40% mai scump)')}
+        ${setare('cresteEfectiv', 'Puii și vițeii intră în cireadă dacă e loc; restul așteaptă să-i vinzi')}
       </div>
-    </div>`;
+    </div>
+    <h3>Trăsăturile de caracter</h3>
+    <table><tr><th>Trăsătură</th><th>Categorie</th><th>Avantaj</th><th>Compromis</th><th>Contează</th></tr>${J.trasaturi.LISTA.map(t => `<tr><td>${t.icon} <b>${esc(t.nume)}</b></td><td>${esc(t.cat)}</td><td class="mic-text t-bine">${esc(t.plus)}</td><td class="mic-text t-rau">${esc(t.minus)}</td><td class="mic-text">${esc(t.unde)}</td></tr>`).join('')}</table>`;
   }
 
   // ================= TEREN =================
@@ -187,21 +217,29 @@
       else if (c) cult = `<b>${c.nume}</b><br><span class="estompat mic-text">${J.culturi.stadiu(p)} · ~${f(J.culturi.estimare(p))} ${unit(c.bun)} ${c.perena ? 'pe an' : ''}</span>`;
       else {
         const op = optiuniSemanat(p);
-        cult = op.length ? `<select id="sem-${p.id}" style="max-width:260px">${op.map(o => `<option value="${o.c.id}">${o.c.nume}${o.c.perena ? ' 🌳' : ''} · scor ${o.sc} · ~${f(o.venit, 0)} lei</option>`).join('')}</select>
+        const opt = o => `<option value="${o.c.id}">${J.culturi.eFavorita(o.c.id) ? '★ ' : ''}${o.c.nume}${o.c.perena ? ' 🌳' : ''} · scor ${o.sc} · ~${f(o.venit, 0)} lei</option>`;
+        const fav = op.filter(o => J.culturi.eFavorita(o.c.id)), rest = op.filter(o => !J.culturi.eFavorita(o.c.id));
+        cult = op.length ? `<select id="sem-${p.id}" style="max-width:260px">${fav.length ? `<optgroup label="★ Favorite">${fav.map(opt).join('')}</optgroup><optgroup label="Toate celelalte">${rest.map(opt).join('')}</optgroup>` : rest.map(opt).join('')}</select>
+          <button class="mic stea" data-act="favSel" data-p="${p.id}" title="Pune sau scoate cultura aleasă de la favorite">★</button>
           <button class="mic principal" data-act="seamana" data-p="${p.id}">${op.some(o => o.c.perena) ? 'Seamănă / plantează' : 'Seamănă'}</button>`
           : `<span class="estompat">nimic de semănat în ${J.timp.LUNI[S.luna]}</span>`;
       }
-      const dot = [p.irigat ? '💧 irigat' : '', p.sera ? '🏠 seră' : ''].filter(Boolean).join(' ');
-      return `<tr class="${p.inghetat ? 'inactiv' : ''}"><td><b>${esc(p.nume || 'Parcela ' + p.id)}</b><br><span class="estompat mic-text">${esc(r.nume)}</span></td>
+      const g = J.teren.GEO[p.loc || 'camp'];
+      const dot = [p.irigat ? '💧 irigat' : '', p.sera ? '🏠 seră' : '', g.icon ? `<span title="${esc(g.desc)}">${g.icon} ${g.nume}</span>` : ''].filter(Boolean).join('<br>');
+      const ok = S.familie.filter(m => J.trasaturi.activ(m));
+      const resp = `<select class="mic-text" data-change="responsabil" data-p="${p.id}" title="Cine are grijă de parcelă: trăsăturile lui contează"><option value="">administratorul</option>${ok.map(m => `<option value="${m.id}" ${p.responsabil === m.id ? 'selected' : ''}>${esc(m.nume)} ${(m.trasaturi || []).map(id => J.trasaturi.get(id).icon).join('')}</option>`).join('')}</select>`;
+      return `<tr class="${p.inghetat ? 'inactiv' : ''}"><td><b>${esc(p.nume || 'Parcela ' + p.id)}</b><br><span class="estompat mic-text">${esc(r.nume)}</span><br>${resp}</td>
         <td class="n">${f(p.ha)}</td><td>${p.tip === 'arenda' ? 'arendă' : p.lot ? 'lot' : 'a ta'}</td>
         <td>${cult}</td><td class="n">${c ? scorBadge(J.teren.scor(c.id, p)) : ''}</td>
-        <td>${bara(p.fertilitate, 1.3)}<span class="mic-text">${f(p.fertilitate * 100, 0)}%</span></td><td class="mic-text">${dot}</td>
+        <td>${bara(p.fertilitate, 1.3)}<span class="mic-text">${f(p.fertilitate * 100, 0)}%</span>
+          ${J.culturi.poateIngrasa(p) && p.fertilitate < 1.295 && J.stoc('gunoi') > 0.01 ? `<br><button class="mic" data-act="ingrasa" data-p="${p.id}" title="Împrăștie gunoi de grajd pe parcela asta">Îngrașă</button>` : ''}</td><td class="mic-text">${dot}</td>
         <td class="mic-text">
           ${c ? `<button class="mic" data-act="desfiinteaza" data-p="${p.id}" data-confirm="1">Desființează</button>` : ''}
           <input type="number" id="imp-${p.id}" step="0.5" min="0.25" value="${f(Math.max(0.25, p.ha / 2), 2).replace(',', '.')}" style="width:58px"><button class="mic" data-act="imparte" data-p="${p.id}">Împarte</button>
           <button class="mic" data-act="uneste" data-p="${p.id}" title="Unește cu parcelele la fel din aceeași regiune">Unește</button>
-          ${!p.irigat ? `<button class="mic" data-act="iriga" data-p="${p.id}" title="${lei(J.teren.costIrigatie(p))}">Irigă</button>` : ''}
-          ${!p.sera && J.t() >= 1960 ? `<button class="mic" data-act="sera" data-p="${p.id}" title="${lei(J.teren.costSera(p))}">Seră</button>` : ''}
+          ${c && J.culturi.gata(p) && !c.perena ? `<button class="mic principal" data-act="recolteaza" data-p="${p.id}">Recoltează</button>` : ''}
+          ${!p.irigat ? `<button class="mic" data-act="previz" data-tip="iriga" data-p="${p.id}" title="${lei(J.teren.costIrigatie(p))}">Irigă…</button>` : ''}
+          ${!p.sera && J.t() >= 1960 ? `<button class="mic" data-act="previz" data-tip="sera" data-p="${p.id}" title="${lei(J.teren.costSera(p))}">Seră…</button>` : ''}
           ${p.tip === 'proprietate' && !p.lot ? `<button class="mic" data-act="vindeParcela" data-p="${p.id}" data-confirm="1" title="${lei(J.teren.pretHa(p.regiune) * p.ha * 0.9)}">Vinde</button>` : ''}
           ${p.tip === 'arenda' ? `<button class="mic" data-act="renunta" data-p="${p.id}" data-confirm="1">Renunță</button>` : ''}
         </td></tr>`;
@@ -218,18 +256,67 @@
         ${deschise.length ? `<label class="mic-text">Regiunea</label><select data-change="regiuneTeren">${deschise.map(r => `<option value="${r.id}" ${r.id === rs ? 'selected' : ''}>${esc(r.nume)}</option>`).join('')}</select>
         <div class="rand"><input type="number" id="cmpHa" value="1" min="0.5" step="0.5"> ha</div>
         <div>Preț: <b>${lei(J.teren.pretHa(rs))}</b>/ha · arendă: <b>${lei(J.teren.arendaHaAn(rs))}</b>/ha/an</div>
-        <div class="rand"><button class="principal" data-act="cumparaPamant">Cumpără</button><button data-act="arenda">Ia în arendă</button></div>
+        <div class="mic-text">Fond funciar liber: <b>${f(J.teren.fondLiber(rs))} ha</b> din plafonul de ${f(J.teren.plafon(rs))} ha</div>
+        <div class="rand"><button class="principal" data-act="previz" data-tip="cumparaPamant">Cumpără…</button><button data-act="previz" data-tip="arenda">Ia în arendă…</button></div>
         <div class="estompat mic-text">Arenda cere avans 3 luni. Limita de arendă la treapta ta: ${J.teren.limitaArenda() === Infinity ? 'fără limită' : f(J.teren.limitaArenda()) + ' ha'}.</div>`
         : '<p class="estompat">Acum nu se poate cumpăra pământ.</p>'}
       </div>
+      <div class="card"><h3>Gunoi de grajd</h3><div class="mare-nr">${f(J.stoc('gunoi'))} t</div>
+        <div class="estompat">Animalele fac ${f(J.culturi.gunoiPeLuna())} t pe lună. O tonă la hectar aduce +1,5% fertilitate, până la 130%.</div>
+        <label class="rand"><input type="checkbox" data-change="setare" data-k="gunoiAuto" ${S.setari.gunoiAuto !== false ? 'checked' : ''}> Împrăștie singur, întâi pe pământul slab</label>
+        <div class="rand"><input type="number" id="gunoiQ" value="5" min="1" style="width:70px"> t <button data-act="cumparaGunoi">Cumpără de la vecini · ${lei(J.culturi.pretGunoi())}/t</button></div></div>
+      <div class="card"><h3>Plafonul regiunii</h3>${(() => {
+        const r = J.teren.reg(catalogReg), pl = r.plafon, eu = J.teren.haJucator(catalogReg), riv = J.teren.haRivali(catalogReg), lib = J.teren.fondLiber(catalogReg);
+        const w = x => Math.max(0, x / pl * 100);
+        return `<b>${esc(r.nume)}</b>: ${f(pl)} ha în joc <span class="estompat mic-text">(${f(r.real)} ha cultivate în realitate, scara 1:500)</span>
+        <div class="bara-plafon"><i class="eu" style="width:${w(eu)}%" title="tu"></i><i class="riv" style="width:${w(riv)}%" title="familii rivale"></i></div>
+        <div class="mic-text">tu ${f(eu)} ha · rivali ${f(riv)} ha · liber ${f(lib)} ha</div>
+        <div class="estompat mic-text">${esc(r.profil || '')}</div>`; })()}
+        <p class="estompat mic-text">Date: INS 2025 (8,21 mil. ha arabil cultivat). Familiile rivale cumpără și ele din fondul liber.</p></div>
       <div class="card"><h3>Clima regiunii</h3>${(() => { const r = J.teren.reg(catalogReg); return `<b>${esc(r.nume)}</b><br>Köppen ${r.koppen} · vara ${f(r.Tveg + S.incalzire, 1)} °C · ${r.ploaie} mm/an · ianuarie ${f(r.iarna + S.incalzire, 1)} °C`; })()}
         <p class="estompat mic-text">Datele de climă sunt cele de azi, nu cele din 1900.</p></div>
     </div>
-    <details><summary><b>Catalogul culturilor (${J.date.culturi.length})</b>: scoruri pentru ${esc(J.teren.reg(catalogReg).nume)}</summary>
-      <table><tr><th>Cultura</th><th>°C optim</th><th>Apă (mm)</th><th>Zile</th><th>Unde merge bine</th><th>Se seamănă</th><th class="n">t/ha</th><th class="n">Preț/t (târg)</th><th class="n">Scor</th></tr>
-      ${J.date.culturi.map(c => `<tr class="${J.culturi.disponibila(c) ? '' : 'inactiv'}"><td>${c.nume}${c.perena ? ' 🌳' : ''}${c.an > 1900 ? ` <span class="eticheta">din ${c.an}</span>` : ''}</td><td>${c.tmin}–${c.tmax}</td><td>${c.apaMin}–${c.apaMax}</td><td>${c.zile}</td><td class="mic-text">${esc(c.unde)}</td>
+    <details id="catalog" ${UI.catalog ? 'open' : ''}><summary><b>Catalogul culturilor (${J.date.culturi.length})</b>: scoruri pentru ${esc(J.teren.reg(catalogReg).nume)}</summary>
+      <table><tr><th>★</th><th>Cultura</th><th>°C optim</th><th>Apă (mm)</th><th>Zile</th><th>Unde merge bine</th><th>Se seamănă</th><th class="n">t/ha</th><th class="n">Preț/t (târg)</th><th class="n">Scor</th></tr>
+      ${J.date.culturi.map(c => `<tr class="${J.culturi.disponibila(c) ? '' : 'inactiv'}"><td>${butonStea(c.id)}</td><td>${c.nume}${c.perena ? ' 🌳' : ''}${c.an > 1900 ? ` <span class="eticheta">din ${c.an}</span>` : ''}</td><td>${c.tmin}–${c.tmax}</td><td>${c.apaMin}–${c.apaMax}</td><td>${c.zile}</td><td class="mic-text">${esc(c.unde)}</td>
         <td class="mic-text">${c.perena ? `plantare primăvara/toamna, rod după ${c.perena.ani} ani` : c.semanat.map(l => J.timp.LUNI_SCURT[l]).join(', ') + ` · ${c.luni} luni`}</td>
         <td class="n">${f(c.randament)}</td><td class="n">${lei(J.comert.pret(c.bun, 'sat', 'vinde'))}</td><td class="n">${scorBadge(J.teren.scor(c.id, catalogReg))}</td></tr>`).join('')}</table></details>`;
+  }
+
+  // ================= FAVORITE =================
+  const butonStea = id => `<button class="mic stea ${J.culturi.eFavorita(id) ? 'aleasa' : ''}" data-act="fav" data-c="${id}" title="${J.culturi.eFavorita(id) ? 'Scoate de la favorite' : 'Pune la favorite'}" aria-pressed="${J.culturi.eFavorita(id)}">${J.culturi.eFavorita(id) ? '★' : '☆'}</button>`;
+  function piataBuna(bun, q) {
+    return J.comert.PIETE.filter(m => J.comert.deschisa(m.id)).map(m => ({ m, p: J.comert.pret(bun, m.id, 'vinde', q) })).sort((a, b) => b.p - a.p)[0];
+  }
+  function tabFavorite() {
+    const S = J.S;
+    const fav = J.culturi.favorite().map(id => J.date.cultura[id]).filter(Boolean);
+    const goale = J.culturi.goale();
+    const carduri = fav.map(c => {
+      const acum = J.culturi.disponibila(c) && J.culturi.poateSemana(c, S.luna);
+      const puse = S.parcele.filter(p => p.cultura === c.id);
+      const q = J.stoc(c.bun), liber = Math.max(0, q - J.comert.rezerva(c.bun));
+      const b = piataBuna(c.bun, liber);
+      const cand = c.perena ? 'primăvara sau toamna' : c.semanat.map(l => J.timp.LUNI[l]).join(', ');
+      let semanat = '';
+      if (!acum) semanat = `<p class="estompat mic-text">${J.culturi.disponibila(c) ? 'Se seamănă în: ' + cand + '.' : 'Apare din ' + c.an + '.'}</p>`;
+      else if (!goale.length) semanat = '<p class="estompat mic-text">Se poate semăna acum, dar nu ai parcele goale.</p>';
+      else semanat = `<div class="rand"><select id="fp-${c.id}" style="max-width:100%">${goale.slice().sort((x, y) => J.teren.scor(c.id, y) - J.teren.scor(c.id, x)).map(p => `<option value="${p.id}">${esc(p.nume || 'Parcela ' + p.id)} · ${f(p.ha)} ha · scor ${J.teren.scor(c.id, p)}</option>`).join('')}</select></div>
+        <div class="rand"><button class="principal" data-act="seamanaFav" data-c="${c.id}">${c.perena ? 'Plantează' : 'Seamănă'}</button>
+        ${!c.perena && goale.length > 1 ? `<button data-act="seamanaToate" data-c="${c.id}">Pe toate cele goale</button>` : ''}</div>`;
+      return `<div class="card"><h3>${butonStea(c.id)} ${c.nume}${c.perena ? ' 🌳' : ''}</h3>
+        <div class="mare-nr">${f(q)} ${unit(c.bun)}</div>
+        <div class="estompat mic-text">în magazie${q - liber > 0 ? `, din care ${f(q - liber)} rezerva casei` : ''}</div>
+        <div class="mic-text">${b.m.nume}: <b>${lei(b.p)}</b>/${unit(c.bun)}</div>
+        ${liber > 0.001 ? `<div class="rand"><button data-act="vindeFav" data-b="${c.bun}" data-m="${b.m.id}">Vinde ${f(liber)} ${unit(c.bun)}</button></div>` : ''}
+        ${puse.length ? `<div class="mic-text">Pe câmp: ${puse.map(p => `${f(p.ha)} ha (${J.culturi.stadiu(p)})`).join(', ')}</div>` : ''}
+        ${semanat}</div>`;
+    }).join('');
+    const altele = J.date.culturi.filter(c => !J.culturi.eFavorita(c.id)).sort((a, b) => a.nume.localeCompare(b.nume, 'ro'));
+    return `<h2>Culturile mele favorite</h2>
+    <div class="rand"><select id="favNou">${altele.map(c => `<option value="${c.id}">${c.nume} · scor ${J.teren.scor(c.id, S.regiuneAcasa)}</option>`).join('')}</select>
+      <button class="principal" data-act="favAdauga">★ Adaugă la favorite</button></div>
+    ${fav.length ? `<div class="grila">${carduri}</div>` : '<p class="estompat">Încă nu ai favorite. Alege una mai sus, sau apasă steaua din catalogul culturilor ori de lângă lista de semănat.</p>'}`;
   }
 
   // ================= ANIMALE =================
@@ -242,7 +329,7 @@
       rase.forEach((r, i) => {
         const n = S.animale[r.id] || 0;
         const prod = Object.entries(sp.produse).filter(([b]) => b !== 'gunoi').map(([b, q]) => `${f(q * r.mult)} ${unit(b)} ${nmBun(b).toLowerCase()}`).join(', ');
-        rows += `<tr class="${n ? '' : 'inactiv'}"><td>${i === 0 ? `<b>${sp.nume}</b>` : ''}</td><td>${r.nome || r.nume}</td><td class="n"><b>${n}</b></td>
+        rows += `<tr class="${n ? '' : 'inactiv'}"><td>${i === 0 ? `<b>${sp.nume}</b>` : ''}</td><td>${r.nome || r.nume}</td><td class="n"><b>${n}</b>${J.animale.tineret()[r.id] ? `<br><span class="mic-text estompat">+${J.animale.tineret()[r.id]} pui</span>` : ''}</td>
           <td class="mic-text">${prod || (sp.tractiune ? `ară ${sp.tractiune} ha/lună` : '')}${sp.tractiune && prod ? `, ară ${sp.tractiune} ha/lună` : ''}</td>
           <td class="mic-text">${sp.fan ? f(sp.fan) + ' t fân' : ''}${Object.entries(sp.graunte).map(([b, q]) => ` ${f(q)} t ${nmBun(b).toLowerCase()}`).join('')}</td>
           <td class="n">${lei(J.animale.pretRasa(r.id))}</td>
@@ -253,12 +340,40 @@
     return `<h2>Animale</h2>
     <div class="grila">
       <div class="card"><h3>Grajduri</h3><div class="mare-nr">${f(J.animale.uvm())} / ${S.adapost}</div><div class="estompat">locuri ocupate (o vită mare = 1 loc)</div>
-        <button data-act="grajd">Construiește grajd (+10) · ${lei(J.animale.costGrajd())}</button></div>
+        <button data-act="previz" data-tip="grajd">Construiește grajd (+10) · ${lei(J.animale.costGrajd())}…</button></div>
       <div class="card"><h3>Hrana lunii acesteia</h3><table>${Object.entries(nev).filter(([, q]) => q > 0).map(([b, q]) => `<tr><td>${nmBun(b)}</td><td class="n">${f(q)} t</td><td class="n estompat">în stoc ${f(J.stoc(b))} t</td></tr>`).join('') || '<tr><td>—</td></tr>'}</table>
         <div class="estompat mic-text">Fânul se mănâncă din noiembrie până în martie. Vara animalele pasc pe izlaz.</div></div>
       <div class="card"><h3>Tracțiune</h3><div class="mare-nr">${f(J.animale.tractiune())} ha/lună</div><div class="estompat">Ce depășește se ară cu plată, la semănat.</div></div>
     </div>
+    ${calculatorFuraje()}
+    ${cardPui()}
     <table><tr><th>Specie</th><th>Rasă</th><th class="n">Număr</th><th>Dă pe an (de cap)</th><th>Mănâncă pe an</th><th class="n">Preț</th><th></th></tr>${rows}</table>`;
+  }
+
+  function calculatorFuraje() {
+    const S = J.S, k = J.animale.calculatorFuraje(), nec = J.animale.necesarIarna();
+    if (!k.randuri.length) return '';
+    const alerta = S.alertaIarna && S.alertaIarna.an === S.an && S.luna >= 10;
+    const lipsa = Object.entries(nec.lipsa);
+    return `<div class="card ${lipsa.length ? 'alerta' : ''}" style="margin-bottom:14px"><h3>Planificare anuală: calculatorul de furaje</h3>
+      ${lipsa.length ? `<div class="sfat rosu"><b>${alerta ? 'Alertă de iarnă' : 'Atenție'}:</b> până în martie lipsesc ${lipsa.map(([b, q]) => `${f(q)} t ${nmBun(b).toLowerCase()}`).join(', ')}. La preț de iarnă (+40%) ar costa ${lei(nec.cost)}.
+        <div class="rand"><button class="mic" data-act="furajeIarna">Cumpăr acum, la preț de iarnă</button><button class="mic" data-act="vindeSpreIarna" data-confirm="1">Vând animale mari până ajunge fânul</button></div></div>` : nec.luni ? `<div class="sfat">Hambarul ajunge până în martie.</div>` : ''}
+      <table><tr><th>Specie</th><th class="n">Capete</th><th class="n">UVM</th><th class="n">Consum real (t SU/an)</th><th>Hrană în joc pe an</th><th class="n">Hectare necesare (aici)</th><th class="n">Normă APIA (ha)</th></tr>
+      ${k.randuri.map(r => `<tr><td>${r.sp.nume}</td><td class="n">${r.n}</td><td class="n">${f(r.uvm, 2)}</td><td class="n">${f(r.su[0], 1)}${r.su[1] !== r.su[0] ? '–' + f(r.su[1], 1) : ''}</td>
+        <td class="mic-text">${Object.entries(r.hrana).filter(([, q]) => q > 0).map(([b, q]) => `${f(q)} t ${nmBun(b).toLowerCase()}`).join(' + ') || 'pășunat'}</td><td class="n">${f(r.ha)}</td><td class="n estompat">${f(r.haRef[0])}–${f(r.haRef[1])}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td></td><td class="n"><b>${f(J.animale.uvm(), 2)}</b></td><td></td><td class="mic-text"><b>${Object.entries(k.total).filter(([, q]) => q > 0).map(([b, q]) => `${f(q)} t ${nmBun(b).toLowerCase()}`).join(' + ')}</b></td><td class="n"><b>${f(k.haTotal)}</b></td><td class="n estompat">${f(k.haRefTotal[0])}–${f(k.haRefTotal[1])}</td></tr></table>
+      <table><tr><th>Furaj</th><th class="n">Trebuie pe an</th><th class="n">Ha de cultivat (la randamentul locului)</th><th class="n">Ai semănat acum</th><th class="n">În hambar</th></tr>
+      ${Object.entries(k.total).filter(([, q]) => q > 0).map(([b, q]) => `<tr><td>${nmBun(b)}</td><td class="n">${f(q)} t</td><td class="n">${f(k.haNecesar[b])} ha <span class="estompat mic-text">(${f(k.rand[b], 1)} t/ha)</span></td><td class="n ${k.cultivat[b] + 1e-9 < k.haNecesar[b] ? 't-rau' : 't-bine'}">${f(k.cultivat[b] || 0)} ha</td><td class="n">${f(J.stoc(b))} t</td></tr>`).join('')}</table>
+      <p class="estompat mic-text">Coeficienți UVM după APIA: vacă 1, cal 0,8, porc 0,3, oaie 0,15, pasăre 0,014. O vacă de 550 kg mănâncă ~16,5 kg substanță uscată pe zi (~6 t pe an). În joc, vara animalele pasc pe izlaz; fânul se mănâncă din noiembrie până în martie. Pe 1 noiembrie, dacă hambarul nu ajunge, alegi: cumperi la preț de iarnă, vinzi animale sau riști.</p></div>`;
+  }
+  function cardPui() {
+    const l = Object.entries(J.animale.tineret());
+    if (!l.length) return '';
+    return `<h3>Pui și viței de vândut (${J.animale.nrPui()})</h3>
+    <p class="estompat mic-text">Nu se vând singuri. Stau pe lângă mame și nu cer hrană în plus. Primăvara, cei rămași intră în cireadă dacă e loc și ai bifat asta la Familia.</p>
+    <table><tr><th>Animal</th><th class="n">Număr</th><th class="n">Preț de bucată</th><th></th></tr>${l.map(([r, n]) => `<tr><td>${J.date.specie[J.date.rasa[r].specie].nume} · ${J.date.rasa[r].nume}</td><td class="n">${n}</td><td class="n">${lei(J.animale.pretPui(r))}</td>
+      <td><input type="number" id="pui-${r}" value="${n}" min="1" max="${n}" style="width:64px"> <button class="mic" data-act="vindePui" data-r="${r}">Vinde</button></td></tr>`).join('')}</table>
+    <div class="rand"><button data-act="vindeTotiPuii" data-confirm="1">Vinde toți puii</button></div>`;
   }
 
   // ================= ATELIERE =================
@@ -272,7 +387,8 @@
         <td class="n">${c.nivel}</td><td class="mic-text">${st}</td>
         <td><label class="mic-text"><input type="checkbox" data-change="activ" data-id="${c.id}" ${c.activ ? 'checked' : ''}> pornit</label>
           <label class="mic-text" title="Cumpără singur materia primă care lipsește"><input type="checkbox" data-change="auto" data-id="${c.id}" ${c.autoCumpara ? 'checked' : ''}> cumpără materie primă</label></td>
-        <td>${c.nivel < 5 ? `<button class="mic" data-act="imbunatateste" data-id="${c.id}">Nivel ${c.nivel + 1} · ${lei(J.ateliere.costConstruire(d, c.nivel))}</button>` : ''}
+        <td>${c.nivel < 5 ? `<button class="mic" data-act="previz" data-tip="imbunatateste" data-id="${c.id}">Nivel ${c.nivel + 1} · ${lei(J.ateliere.costConstruire(d, c.nivel))}…</button>` : ''}
+          ${c.inghetat ? '' : `<button class="mic" data-act="vindeCladire" data-id="${c.id}" data-confirm="1">Vinde · ${lei(J.ateliere.pretVanzare(c))}</button>`}
           <button class="mic" data-act="demoleaza" data-id="${c.id}" data-confirm="1">Demolează</button></td></tr>`;
     }).join('');
     const europa = J.progres.permis('europa');
@@ -285,7 +401,7 @@
       return `<tr class="${nu ? 'inactiv' : ''}"><td><b>${d.nume}</b>${d.fabrica ? ' <span class="eticheta">fabrică</span>' : ''}${d.casnic ? ' <span class="eticheta">casnic</span>' : ''}${/fictiv/.test(d.nume) ? ' <span class="eticheta fictiv">fictiv</span>' : ''}</td>
         <td class="mic-text">${ret}</td><td class="mic-text">${d.munca ? d.munca + ' zile' : ''}${d.muncitori ? ` ${d.muncitori} muncitori` : ''}</td>
         <td class="n">${lei(J.ateliere.costConstruire(d))}</td><td class="n ${best > 0 ? 't-bine' : 't-rau'}">${lei(best)}</td>
-        <td>${nu ? `<span class="estompat mic-text">${esc(nu)}</span>` : `<button class="mic principal" data-act="construieste" data-t="${d.id}">Construiește</button>`}</td></tr>`;
+        <td>${nu ? `<span class="estompat mic-text">${esc(nu)}</span>` : `<button class="mic principal" data-act="previz" data-tip="construieste" data-t="${d.id}">Construiește…</button>`}</td></tr>`;
     }).join('');
     return `<h2>Ateliere și fabrici</h2>
     <p class="estompat">Banii cresc când nu mai vinzi materia primă, ci produsul prelucrat. Fiecare clădire lucrează lunar cât îi permit materia primă și oamenii.</p>
@@ -297,6 +413,7 @@
   }
 
   // ================= PIAȚA =================
+  const eBunFav = b => (J.culturi.favorite().some(id => J.date.cultura[id] && J.date.cultura[id].bun === b) ? 1 : 0);
   function tabPiata() {
     const S = J.S;
     if (!J.comert.deschisa(UI.piata)) UI.piata = 'sat';
@@ -305,11 +422,11 @@
     const exp = m === 'export' ? J.comert.TARI_EXPORT[UI.taraExport] : null;
     const curs = exp ? J.bani.curs(exp.moneda) : 1;
     const strain = p => exp ? ` <span class="estompat mic-text">(${f(p / curs, 2)} ${esc(J.bani.numeStrain(exp.moneda))})</span>` : '';
-    const stoc = Object.entries(S.stoc).filter(([b, q]) => !J.date.bun[b].intern && q > 0.0005).sort((a, b) => nmBun(a[0]).localeCompare(nmBun(b[0]), 'ro'));
+    const stoc = Object.entries(S.stoc).filter(([b, q]) => !J.date.bun[b].intern && q > 0.0005).sort((a, b) => eBunFav(b[0]) - eBunFav(a[0]) || nmBun(a[0]).localeCompare(nmBun(b[0]), 'ro'));
     const rows = stoc.map(([b, q]) => {
       const p = J.comert.pret(b, m, 'vinde');
       const surplus = Math.max(0, q - J.comert.rezerva(b));
-      return `<tr><td>${nmBun(b)}${J.date.bun[b].strica ? ' <span class="eticheta" title="Se strică: partea care s-ar strica se vinde singură la târg">perisabil</span>' : ''}</td>
+      return `<tr><td>${eBunFav(b) ? '★ ' : ''}${nmBun(b)}${J.date.bun[b].strica ? ' <span class="eticheta" title="Se strică: partea care s-ar strica se vinde singură la târg">perisabil</span>' : ''}</td>
         <td class="n">${f(q)} ${unit(b)}</td><td class="n estompat">${surplus < q ? f(q - surplus) : ''}</td>
         <td class="n">${lei(p)}/${unit(b)}${strain(p)}</td>
         <td><input type="number" id="v-${b}" value="${String(+(surplus || q).toFixed(3))}" min="0" step="any" style="width:80px"> <button class="mic" data-act="vinde" data-b="${b}">Vinde</button>
@@ -488,7 +605,9 @@ Scor: ${f(J.progres.scor(), 0)}</div>
   }
 
   // ================= RANDARE =================
-  const TABF = { acasa: tabAcasa, familie: tabFamilie, teren: tabTeren, animale: tabAnimale, ateliere: tabAteliere, piata: tabPiata, tehnica: tabTehnica, bani: tabBani, progres: tabProgres, istorie: tabIstorie, harta: tabHarta };
+  const TABF = { favorite: tabFavorite, acasa: tabAcasa, familie: tabFamilie, teren: tabTeren, animale: tabAnimale, ateliere: tabAteliere, piata: tabPiata, tehnica: tabTehnica, bani: tabBani, progres: tabProgres, istorie: tabIstorie, harta: tabHarta };
+  // fișierele interfata/ui_extins.js și previzualizare.js adaugă file și acțiuni aici
+  Object.assign(UI, { TABURI, TABF, ACT: null, h: { $, esc, f, lei, val, num, bara, nmBun, unit, listaBunuri, notif, scorBadge }, fereastra: html => fereastra(html), inchide: () => inchide(), randeaza: x => randeaza(x) });
   let hartaIncarcata = false;
   function randeaza(fortat) {
     if (!J.S) return;
@@ -506,6 +625,7 @@ Scor: ${f(J.progres.scor(), 0)}</div>
     if (J.S.inAsteptare.length && UI.ferDeschisa !== 'eveniment') ferEveniment();
     else if (!J.S.inAsteptare.length && UI.ferDeschisa === 'eveniment') inchide();
     if (J.S.terminat && !UI.ferDeschisa && !UI.finalVazut) { UI.finalVazut = true; ferFinal(); }
+    if (UI.dupaRandare) UI.dupaRandare();
   }
   J.on('schimbare', () => {});
 
@@ -541,6 +661,17 @@ Scor: ${f(J.progres.scor(), 0)}</div>
     concediaza: () => J.familie.concediaza(num('angN')),
     cumparaAnimal: d => J.animale.cumpara(d.r, num('an-' + d.r)),
     vindeAnimal: d => J.animale.vinde(d.r, num('an-' + d.r)),
+    vindePui: d => J.animale.vindePui(d.r, num('pui-' + d.r)),
+    vindeTotiPuii: () => J.animale.vindeTotiPuii(),
+    vindeCladire: d => J.ateliere.vinde(+d.id),
+    ingrasa: d => J.culturi.ingrasa(+d.p),
+    cumparaGunoi: () => J.culturi.cumparaGunoi(num('gunoiQ')),
+    fav: d => J.culturi.comutaFavorit(d.c),
+    favSel: d => J.culturi.comutaFavorit(val('sem-' + d.p)),
+    favAdauga: () => J.culturi.comutaFavorit(val('favNou')),
+    seamanaFav: d => J.culturi.seamana(+val('fp-' + d.c), d.c),
+    seamanaToate: d => J.culturi.seamanaPeToate(d.c),
+    vindeFav: d => { const r = J.comert.vinde(d.b, d.m, Math.max(0, J.stoc(d.b) - J.comert.rezerva(d.b))); return typeof r === 'number' ? `Ai încasat ${lei(r)}.` : r; },
     grajd: () => J.animale.construiesteGrajd(),
     construieste: d => J.ateliere.construieste(d.t, UI.regiuneAtelier),
     imbunatateste: d => J.ateliere.imbunatateste(+d.id),
@@ -570,6 +701,13 @@ Scor: ${f(J.progres.scor(), 0)}</div>
       a.download = `familia-${J.S.numeFamilie}-${J.S.an}.json`; a.click();
     },
     jocNou: () => { inchide(); UI.auto = false; ferJocNou(); },
+    previz: d => { UI.previzualizeaza(d); return null; },
+    confirmaPreviz: () => { const r = UI.confirmaPreviz(); inchide(); return r; },
+    recolteaza: d => J.culturi.recolteazaAcum(+d.p),
+    petitori: d => J.familie.cautaPartener(+d.id),
+    retrageCap: () => J.familie.retrage(),
+    furajeIarna: () => J.istorie.dinamice.iarna(J.S, 0, {}),
+    vindeSpreIarna: () => J.istorie.dinamice.iarna(J.S, 1, {}),
     jocNouDirect: () => { inchide(); ferJocNou(); },
   };
 
@@ -587,11 +725,13 @@ Scor: ${f(J.progres.scor(), 0)}</div>
     if (typeof r === 'string') notif(r);
     if (J.S && b.dataset.act !== 'zboara') randeaza(true);
   });
+  // catalogul rămâne deschis când se redesenează fila
+  document.addEventListener('toggle', e => { if (e.target.id === 'catalog') UI.catalog = e.target.open; }, true);
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'fisierSalvare' && t.files[0]) {
       t.files[0].text().then(txt => {
-        try { const s = JSON.parse(txt); if (s.versiune !== J.VERSIUNE) throw 0; J.S = s; UI.finalVazut = s.terminat; inchide(); randeaza(true); notif('Salvarea a fost încărcată.'); }
+        try { const s = JSON.parse(txt); if (s.versiune !== J.VERSIUNE) throw 0; J.incarcaObiect(s); UI.finalVazut = s.terminat; inchide(); randeaza(true); notif('Salvarea a fost încărcată.'); }
         catch (err) { notif('Fișierul nu e o salvare validă.'); }
       });
       return;
@@ -600,6 +740,10 @@ Scor: ${f(J.progres.scor(), 0)}</div>
     if (!k) return;
     const S = J.S;
     if (k === 'rol') J.familie.seteazaRol(+t.dataset.id, t.value);
+    if (k === 'functie') J.trasaturi.seteazaFunctie(+t.dataset.id, t.value || null);
+    if (k === 'responsabil') J.culturi.asigneaza(+t.dataset.p, t.value ? +t.value : null);
+    if (k === 'bursa') S.bursaAleasa = +t.value;
+    if (UI.laSchimbare) UI.laSchimbare(k, t);
     if (k === 'setare') S.setari[t.dataset.k] = t.checked;
     if (k === 'regiuneTeren') UI.regiuneTeren = t.value;
     if (k === 'regiuneAtelier') UI.regiuneAtelier = t.value;
@@ -619,7 +763,7 @@ Scor: ${f(J.progres.scor(), 0)}</div>
   });
   window.addEventListener('beforeunload', () => { if (J.S && !J.S.terminat) J.salveaza(); });
 
-  // pornire
-  if (J.incarca()) { UI.finalVazut = J.S.terminat; randeaza(true); }
-  else { J.nouJoc({}); randeaza(true); ferJocNou(); }
+  UI.ACT = ACT;
+  UI.ferJocNou = () => ferJocNou();
+  UI.ferEveniment = () => ferEveniment();
 })();

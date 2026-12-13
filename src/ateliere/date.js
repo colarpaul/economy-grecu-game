@@ -45,27 +45,45 @@
   J.date.cladiri = L;
   J.date.cladire = Object.fromEntries(L.map(x => [x.id, x]));
 
-  // ---- unelte și tehnică, în ordinea deblocării ----
-  // efecte: randament (×), munca (×), tractiune (+ha/lună), transport (×), ateliere (×)
+  // ---- tehnologii (nu se uzează): soiuri, îngrășăminte, contracte, informatică ----
+  // efecte: randament (×), munca (×), transport (×), ateliere (×). cereEchip: [slot, epoca minimă].
+  // Uneltele de câmp, căruțele și morile sunt utilaje cu uzură: vezi J.date.echipamente mai jos.
   const U = [
-    { id: 'plug_lemn', nume: 'Plug de lemn', an: 1900, cost: 0, efect: {}, initial: true, desc: 'Ce are familia la început.' },
-    { id: 'plug_fier', nume: 'Plug de fier', an: 1900, cost: 60, efect: { randament: 1.08 }, desc: 'Ară mai adânc: +8% recoltă.' },
-    { id: 'grapa', nume: 'Grapă și tăvălug', an: 1900, cost: 40, efect: { randament: 1.04 }, desc: '+4% recoltă.' },
-    { id: 'semanatoare', nume: 'Semănătoare', an: 1900, cost: 350, rang: 2, efect: { munca: 0.85, randament: 1.05 }, desc: '−15% muncă, +5% recoltă.' },
-    { id: 'seceratoare', nume: 'Secerătoare mecanică', an: 1900, cost: 600, rang: 2, efect: { munca: 0.8 }, desc: '−20% muncă la câmp.' },
-    { id: 'batoza', nume: 'Batoză cu aburi', an: 1900, cost: 4000, rang: 3, mare: true, efect: { munca: 0.75, randament: 1.03 }, desc: 'Treieră repede: −25% muncă.' },
-    { id: 'tren', nume: 'Contract cu calea ferată', an: 1900, cost: 2000, rang: 3, efect: { transport: 0.55 }, desc: 'Transport mai ieftin spre orașe și porturi.' },
+    { id: 'tren', nume: 'Contract cu calea ferată', an: 1900, cost: 2000, rang: 3, efect: { transport: 0.55 }, desc: 'Transport mai ieftin și mai rapid spre orașe și porturi.' },
     { id: 'soiuri', nume: 'Soiuri ameliorate', an: 1925, cost: 1500, rang: 2, efect: { randament: 1.15 }, desc: '+15% recoltă.' },
-    { id: 'tractor', nume: 'Tractor', an: 1925, cost: 2500, rang: 3, mare: true, efect: { tractiune: 60, munca: 0.75 }, desc: 'Ară 60 ha pe lună, −25% muncă.' },
-    { id: 'camion', nume: 'Camion', an: 1930, cost: 1500, rang: 2, mare: true, efect: { transport: 0.7 }, desc: '−30% cost de transport.' },
     { id: 'ingrasaminte', nume: 'Îngrășăminte chimice', an: 1930, cost: 800, rang: 2, efect: { randament: 1.3 }, desc: '+30% recoltă; costă 8 lei (1900) pe ha la semănat.' },
-    { id: 'combina', nume: 'Combină', an: 1950, cost: 4000, rang: 3, mare: true, cere: 'tractor', efect: { munca: 0.6, randament: 1.05 }, desc: '−40% muncă la recoltat.' },
     { id: 'hibride', nume: 'Soiuri hibride', an: 1960, cost: 1500, rang: 2, cere: 'soiuri', efect: { randament: 1.4 }, desc: '+40% recoltă; sămânța e mai scumpă.' },
     { id: 'calculator', nume: 'Contabilitate pe calculator', an: 1995, cost: 300, efect: { ateliere: 1.1 }, desc: '+10% producție în ateliere.' },
-    { id: 'gps', nume: 'Agricultură cu GPS', an: 2010, cost: 3000, rang: 3, cere: 'tractor', efect: { munca: 0.85, randament: 1.08 }, desc: '−15% muncă, +8% recoltă.' },
+    { id: 'gps', nume: 'Agricultură cu GPS', an: 2010, cost: 3000, rang: 3, cereEchip: ['camp', 3], efect: { munca: 0.85, randament: 1.08 }, desc: '−15% muncă, +8% recoltă. Cere tractor.' },
     { id: 'drone', nume: 'Drone de monitorizare', an: 2018, cost: 2000, rang: 3, cere: 'gps', efect: { randament: 1.05, munca: 0.9 }, desc: '+5% recoltă, −10% muncă.' },
     { id: 'ia_agri', nume: 'Fermă autonomă cu IA (scenariu fictiv)', an: 2027, cost: 8000, rang: 3, cere: 'gps', efect: { munca: 0.5, randament: 1.1 }, desc: '−50% muncă, +10% recoltă.' },
   ];
+  // uneltele vechi din salvări, transformate în utilaje
+  J.date.uneltaVeche = { plug_fier: ['camp', 'plug_otel'], grapa: null, plug_lemn: null, semanatoare: ['camp', 'plug_otel'], seceratoare: ['camp', 'plug_otel'], batoza: ['procesare', 'moara_cai'], tractor: ['camp', 'tractor_primar'], combina: ['camp', 'combina'], camion: ['transport', 'autocamion'] };
+
+  // ---- utilaje pe epoci: câte unul pe slot (câmp, transport, procesare) ----
+  // Epoca I tradițională, II atelaje, III mecanizare timpurie, IV agricultură modernă.
+  // randament/munca/transport/ateliere: înmulțitori; tractiune: ha arate pe lună; kg: capacitatea de transport;
+  // pierderiRecolta: % pierdut la cules; intretinere: lei 1900 pe lună (combustibil, piese); mare: se ia la colectivizare.
+  J.date.echipamente = [
+    { id: 'secera', slot: 'camp', ep: 1, nume: 'Seceră și coasă', an: 1900, cost: 0, initial: true, randament: 0.96, munca: 1, pierderi: 4, viteza: 1, desc: 'Lucru manual de bază; 4% din recoltă se pierde la cules.' },
+    { id: 'plug_otel', slot: 'camp', ep: 2, nume: 'Plug de oțel și secerătoare trasă de cai', an: 1900, cost: 260, randament: 1.2, munca: 0.8, pierderi: 3.5, viteza: 1.25, intretinere: 0.3, desc: '+25% viteză și randament la hectar față de lucrul manual.' },
+    { id: 'tractor_primar', slot: 'camp', ep: 3, nume: 'Tractor primar cu semănătoare', an: 1925, cost: 3000, rang: 3, mare: true, randament: 1.26, munca: 0.27, tractiune: 60, pierderi: 3.2, viteza: 3.75, intretinere: 8, desc: 'Lucrează de 3× mai repede decât atelajele; ară 60 ha pe lună.' },
+    { id: 'combina', slot: 'camp', ep: 4, nume: 'Tractor modern și combină', an: 1960, cost: 7000, rang: 3, mare: true, randament: 1.33, munca: 0.15, tractiune: 150, pierderi: 2.5, viteza: 6.5, intretinere: 18, desc: 'Viteză maximă; pierderi la recoltat sub 3%; ară 150 ha pe lună.' },
+    { id: 'roaba', slot: 'transport', ep: 1, nume: 'Roabă și samare', an: 1900, cost: 0, kg: 120, transport: 1.6, doarLocal: true, zile: 1.4, desc: '120 kg, doar la târgul din sat.' },
+    { id: 'caruta', slot: 'transport', ep: 1, nume: 'Căruță simplă de lemn', an: 1900, cost: 30, initial: true, kg: 450, transport: 1, zile: 1, cereTractiune: true, desc: '450 kg, cu un cal sau doi boi, pe drumuri de pământ.' },
+    { id: 'caruta_fier', slot: 'transport', ep: 2, nume: 'Căruță ranforsată cu osii de fier', an: 1900, cost: 120, kg: 1100, transport: 0.8, zile: 0.95, cereTractiune: true, intretinere: 0.1, desc: '1.100 kg; mai rezistentă pe drumuri proaste.' },
+    { id: 'coviltir', slot: 'transport', ep: 2, nume: 'Car cu coviltir', an: 1900, cost: 250, kg: 1800, transport: 0.7, zile: 1, protejeaza: true, cereTractiune: true, intretinere: 0.15, desc: '1.800 kg; coviltirul apără marfa de ploaie.' },
+    { id: 'remorca', slot: 'transport', ep: 3, nume: 'Remorcă agricolă grea', an: 1925, cost: 900, rang: 2, cereEchip: ['camp', 3], mare: true, kg: 3500, transport: 0.55, zile: 0.7, protejeaza: true, intretinere: 1, desc: '3.500 kg, trasă de tractor.' },
+    { id: 'autocamion', slot: 'transport', ep: 3, nume: 'Autocamion ușor de marfă', an: 1930, cost: 1500, rang: 2, mare: true, kg: 4000, transport: 0.45, zile: 0.45, protejeaza: true, rapid: true, intretinere: 6, desc: '4.000 kg; acces rapid la piețele județene (piața orașului absoarbe mai mult).' },
+    { id: 'tir', slot: 'transport', ep: 4, nume: 'Camion TIR / cisternă frigorifică', an: 1970, cost: 6000, rang: 3, mare: true, kg: 20000, transport: 0.3, zile: 0.35, protejeaza: true, rapid: true, frigorific: true, intretinere: 15, desc: '20.000 kg; transport european fără ca marfa să se altereze.' },
+    { id: 'rasnita', slot: 'procesare', ep: 1, nume: 'Râșniță manuală', an: 1900, cost: 0, initial: true, ateliere: 1, pierderiHambar: 1, desc: 'Procesare lentă, de bază.' },
+    { id: 'moara_cai', slot: 'procesare', ep: 2, nume: 'Moară și batoză acționate de cai', an: 1900, cost: 400, ateliere: 1.25, munca: 0.92, pierderiHambar: 1, intretinere: 0.3, desc: '+25% randament la produsele prelucrate în ateliere; treieratul cere mai puțină muncă.' },
+    { id: 'moara_motor', slot: 'procesare', ep: 3, nume: 'Moară cu motor', an: 1925, cost: 2500, rang: 2, mare: true, ateliere: 1.4, munca: 0.88, pierderiHambar: 0.6, intretinere: 5, desc: 'Procesare rapidă în volum mediu: +40% în ateliere.' },
+    { id: 'siloz', slot: 'procesare', ep: 4, nume: 'Silozuri și linie automatizată', an: 1965, cost: 8000, rang: 3, mare: true, ateliere: 1.5, munca: 0.85, pierderiHambar: 0, intretinere: 12, desc: 'Pierderi 0% în hambar; capacitate industrială: +50% în ateliere.' },
+  ];
+  J.date.echipament = Object.fromEntries(J.date.echipamente.map(x => [x.id, x]));
+  J.date.EPOCI = ['', 'Epoca I · tradițională', 'Epoca II · atelaje', 'Epoca III · mecanizare timpurie', 'Epoca IV · agricultură modernă'];
   J.date.unelte = U;
   J.date.unealta = Object.fromEntries(U.map(x => [x.id, x]));
 })();

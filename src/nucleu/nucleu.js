@@ -115,7 +115,7 @@
       bani: 0, stoc: {},
       jurnal: [], efecte: [], inAsteptare: [],
       contLuna: cont(), contLunaTrecuta: cont(), contAn: cont(), contAnTrecut: cont(),
-      setari: { zilieri: true, hranaAuto: true, cresteEfectiv: true, muncaLaAltii: true },
+      setari: { zilieri: true, hranaAuto: true, cresteEfectiv: true, muncaLaAltii: true, gunoiAuto: true },
       regim: 'liber',
       terminat: false,
       numeFamilie: opt.numeFamilie || 'Popescu',
@@ -154,10 +154,18 @@
     try {
       const s = JSON.parse(localStorage.getItem(CHEIE));
       if (!s || s.versiune !== J.VERSIUNE) return false;
-      J.S = s;
-      J.emit('schimbare');
+      J.incarcaObiect(s);
       return true;
     } catch (e) { return false; }
+  };
+  // salvările vechi primesc câmpurile noi (fiecare bucată își completează partea ei)
+  J.migreaza = function (S) {
+    for (const s of J.sisteme) if (s.migreaza) s.migreaza(S);
+  };
+  J.incarcaObiect = function (s) {
+    J.S = s;
+    J.migreaza(s);
+    J.emit('schimbare');
   };
   J.stergeSalvare = () => { try { localStorage.removeItem(CHEIE); } catch (e) { /* */ } };
 })();

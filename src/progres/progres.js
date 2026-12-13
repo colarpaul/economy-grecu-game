@@ -20,13 +20,16 @@
       return r;
     },
     permis(ce) {
-      const S = J.S, r = S.rang || 1;
+      // se deschide fie prin treapta socială (avere), fie prin influență (reputație și întindere)
+      const S = J.S, r = S.rang || 1, inf = S.influenta || 1;
       if (S.regim === 'comunist') return false;
       switch (ce) {
-        case 'angajati': case 'credit': case 'oras': case 'regiuni': return r >= 2;
-        case 'port': return r >= 3;
-        case 'export': case 'bursa': return r >= 5;
-        case 'europa': return r >= 5 || (J.t() >= 2007 && r >= 3);
+        case 'angajati': case 'credit': case 'oras': case 'regiuni': return r >= 2 || inf >= 2;
+        case 'port': return r >= 3 || inf >= 3;
+        case 'export': return r >= 5 || inf >= 4;
+        case 'bursa': return r >= 5;
+        case 'bursa_eu': return inf >= 4;
+        case 'europa': return r >= 5 || inf >= 4 || (J.t() >= 2007 && r >= 3);
         default: return true;
       }
     },
@@ -42,7 +45,7 @@
     avereReala: () => J.real(P.avere()),
     scor() {
       const S = J.S;
-      return Math.round(Math.max(0, P.avereReala()) + S.rangMax * 5000 + S.familie.length * 200);
+      return Math.round(Math.max(0, P.avereReala()) + S.rangMax * 5000 + S.familie.length * 200 + (S.prestigiu || 0) * 100 + (S.influentaMax || 1) * 3000);
     },
   });
 
@@ -65,6 +68,7 @@
         S.rang = r;
         S.rangMax = Math.max(S.rangMax, r);
       }
+      S.influentaMax = Math.max(S.influentaMax || 1, S.influenta || 1);
       if (S.luna === 0 || S.istoricAvere.length < 2) {
         S.istoricAvere.push({ t: J.t(), v: P.avereReala(), r: S.rang });
       }

@@ -79,10 +79,10 @@
     retrage(s) { s = Math.min(s, J.S.depozit); if (s <= 0) return; J.S.depozit -= s; J.S.bani += s; },
     creditMaxim() {
       const garantie = J.teren.valoarePamant(true) + J.ateliere.valoare();
-      return Math.max(0, garantie * 0.5 - J.S.datorie);
+      return Math.max(0, garantie * 0.5 * J.trasaturi.mult('creditMaxim') - J.S.datorie);
     },
     imprumuta(s) {
-      if (!J.progres.permis('credit')) return 'Creditul se deschide la treapta Gospodari.';
+      if (!J.progres.permis('credit')) return 'Creditul se deschide la treapta Gospodari sau la influență județeană.';
       s = Math.min(s, B.creditMaxim());
       if (s <= 0) return 'Nu ai garanții suficiente.';
       J.S.datorie += s; J.S.bani += s;
